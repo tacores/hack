@@ -6,6 +6,8 @@ https://tryhackme.com/room/kqlkustobasicqueries
 
 https://tryhackme.com/room/kqlkustoadvancedqueries
 
+https://tryhackme.com/room/xdrhuntthethreat
+
 https://learn.microsoft.com/en-us/kusto/query/kql-quick-reference?view=azure-data-explorer&preserve-view=true
 
 KQL（Kibana）とは全くの別物。
