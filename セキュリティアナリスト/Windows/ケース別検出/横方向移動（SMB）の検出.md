@@ -1,4 +1,4 @@
-# SMB横方向移動の検出
+# 横方向移動（SMB）の検出
 
 https://tryhackme.com/room/smblateralmovementanalysis
 
