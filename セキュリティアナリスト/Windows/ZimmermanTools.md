@@ -21,7 +21,7 @@ EvtxECmd.exe -f 'C:\Users\user\Desktop\Incident Files\sysmon.evtx' --csv 'C:\Use
 ```
 
 ```ps
-C:\Tools\EvtxECmd\EvtxECmd.exe -f C:\Windows\System32\winevt\Logs\Security.evtx --inc 4624,4625 --csv .
+EvtxECmd.exe -f C:\Windows\System32\winevt\Logs\Security.evtx --inc 4624,4625 --csv .
 ```
 
 ```ps
@@ -29,7 +29,7 @@ EvtxECmd.exe -d C:\Windows\System32\winevt\Logs --csv "C:\Users\DFIR Analyst" --
 ```
 
 ```ps
-.\EvtxECmd.exe -f "C:\Windows\System32\winevt\Logs\Windows PowerShell.evtx" --csv ..\..\
+EvtxECmd.exe -f "C:\Windows\System32\winevt\Logs\Windows PowerShell.evtx" --csv ..\..\
 ```
 
 ```ps
@@ -37,7 +37,7 @@ EvtxECmd.exe -d C:\Windows\System32\winevt\Logs --csv "C:\Users\DFIR Analyst" --
 Get-ChildItem -Filter *.evtx | ForEach-Object {
     $outDir = ".\csv_output"
     $baseName = $_.BaseName
-    & "D:\tools\Get-ZimmermanTools\net9\EvtxECmd\EvtxECmd.exe" -f $_.FullName --csv $outDir --csvf "$baseName.csv"
+    & EvtxECmd.exe -f $_.FullName --csv $outDir --csvf "$baseName.csv"
 }
 ```
 
@@ -57,6 +57,11 @@ Get-ChildItem -Filter *.evtx | ForEach-Object {
 ```sh
 # recover で削除されたキーも表示。--sd は検索データ。
 RECmd.exe -f "E:\Artifacts\Walkthrough\UsrClass.dat" --sd "report.exe" --recover true
+```
+
+```sh
+# LOGを取り込んでクリーンなハイブを保存
+rla.exe -f "C:\Cases\SYSTEM" --out "C:\Cases\SYSTEMclean"
 ```
 
 ### MFTECmd
