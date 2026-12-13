@@ -59,8 +59,11 @@ vol -f <file> windows.pstree
 # ネットワーク
 vol -f <file> windows.netstat
 
-# DLL
+# DLL（不自然なパスからロードされていないか？）
 vol -f <file> windows.dlllist
+
+# 環境変数
+vol -f <file> windows.envars
 ```
 
 netstat は不安定なので、bulk-extractor で pcap を抽出することも考慮。  
