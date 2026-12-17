@@ -2,6 +2,8 @@
 
 https://tryhackme.com/room/memprocfs-overview
 
+https://tryhackme.com/room/processobjectsanalysis
+
 https://github.com/ufrisk/MemProcFS
 
 ## 基礎
@@ -112,3 +114,44 @@ MemProcFS.exe -device BAY-WS-01-Snapshot9.vmem -license-accept-elastic-license-2
 ```
 /forensic/findevil/yara.txt
 ```
+
+## プロセスオブジェクト
+
+### メモリデータ
+
+メモ帳に入力していた保存前のデータなどを想定。調査するメモリアドレスをメモ。
+
+```ps
+pid\5804\heaps\0\allocations-v.txt
+```
+
+内容を保持するファイルを探し、内容表示
+
+```ps
+Get-ChildItem -Path "B:\pid\5804\heaps\0\0x0" -Recurse -Filter "*1b2206991e0*"
+
+Get-Content -Path "B:\pid\5804\heaps\0\0x0\0x01b2206991e0.mem"
+```
+
+### レジストリ
+
+プロセスが開いているレジストリハンドル
+
+```
+\forensic\csv\handles.csv
+```
+
+### 名前付きパイプ
+
+名前付きパイプの名前で、マルウェアの種類を特定できる場合もある。
+
+https://tryhackme.com/room/processobjectsanalysis?taskNo=5&sharerId=674ed42e2374d1bc93db444c
+
+```ps
+# Type は File, Device は NamedPipe になる。
+/forensics/csv/handles.txt
+```
+
+### 実行制御
+
+マルウェアは実行制御するために Mutex、セマフォ、イベントを使いがち。handles.txt に出る。
