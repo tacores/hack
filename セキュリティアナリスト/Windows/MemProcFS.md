@@ -155,3 +155,56 @@ https://tryhackme.com/room/processobjectsanalysis?taskNo=5&sharerId=674ed42e2374
 ### 実行制御
 
 マルウェアは実行制御するために Mutex、セマフォ、イベントを使いがち。handles.txt に出る。
+
+## DLLインジェクションとプロセスホローイングの検出
+
+https://tryhackme.com/room/dllinjectionsandhollowinganalysis
+
+### 調査ポイント
+
+#### name/[proc-name]/memmap/vad.txt
+
+通常、実行可能メモリ領域はWindowsローダーによってディスクからロードされたDLLまたは実行可能ファイルに対応する。  
+実行可能領域にファイルによる裏付けがない場合、非常に疑わしい。
+
+#### ディスクとメモリの不一致
+
+メモリ内のイメージをディスク上の元の実行可能ファイルと比較する。
+
+#### PEBモジュールリストにない非表示モジュール
+
+メモリマッピングを直接調べ、メモリ内に存在するものの公式のPEBモジュールリストには記載されていないモジュールを特定することで、これらの隠されたモジュールを検出する。
+
+#### 不審なメモリアクセス権限パターン
+
+通常、WとXは排他になる。
+
+- RWX（読み取り・書き込み・実行）
+- RW → RX 遷移
+
+### 古典的なDLLインジェクション
+
+https://tryhackme.com/room/dllinjectionsandhollowinganalysis?taskNo=3&sharerId=674ed42e2374d1bc93db444c
+
+DLLは最終的にLoadLibraryを介してロードされるため、通常のWindowsのロードプロセスに従う。その結果、モジュールはPEBに登録され、dlllistに表示され、ディスク上にバックアップファイルが作成される。
+
+- 通常とは異なる場所（例：C:\Users\Public\、C:\Temp\、またはユーザーのAppDataディレクトリ）からロードされたDLL。
+- 注入されたDLLのメモリ範囲内に開始アドレスが含まれる、ターゲットプロセス内のスレッド。
+- 署名されていない、または疑わしい、欠落している、もしくは矛盾したバージョン情報を含むDLL。
+
+### プロセスホローイング
+
+https://tryhackme.com/room/dllinjectionsandhollowinganalysis?taskNo=4&sharerId=674ed42e2374d1bc93db444c
+
+今日では、プロセスホローイングという用語は、 正当なプロセスを作成し、その実行フローを置き換えたりリダイレクトしたりして、攻撃者が制御するコードがそのプロセスの身元で実行されるようにする、より広義の手法を指すことが多くなっている。（元のイメージを NtUnmapViewOfSection() により解除するかどうかに関わらず、ということ）
+
+- `name\[proc-name]\modules\[dll-name].dll\versioninfo.txt` の各属性が空であることは、正規のシステムコンポーネントではないことを強く示唆する。
+
+### 反射型DLLインジェクション
+
+https://tryhackme.com/room/dllinjectionsandhollowinganalysis?taskNo=5&sharerId=674ed42e2374d1bc93db444c
+
+反射型DLLインジェクションは、Windowsローダーをプロセスから完全に排除する。代わりに、DLL自体にリフレクティブローダーが含まれており、インポートの解決、再配置の適用、実行可能メモリの準備など、通常LoadLibraryが処理するタスクを手動で実行する。LoadLibrary、LoadLibraryEx、または同等のローダーAPIは必要ない。
+
+1. 疑わしいプロセスの vad.txt から、疑わしい実行可能領域を特定。
+2. 該当するメモリページの `name\[ps-name]\vmemd\` をバイナリエディタで開く。
