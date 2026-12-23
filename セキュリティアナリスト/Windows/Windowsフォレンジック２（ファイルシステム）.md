@@ -65,6 +65,25 @@ https://github.com/jschicht/LogFileParser
 .\LogFileParser64.exe
 ```
 
+## 代替データストリーム（ADS）
+
+証拠収集段階のコピーの方法によって失われる可能性もあるので注意。ディスクイメージを取得してマウントした場合は原則として保持される。
+
+```sh
+# ADSを持つファイルを検索
+Get-ChildItem -Path .\ -Recurse | ForEach-Object { Get-Item $_.FullName -Stream * } | Where-Object { $_.Stream -ne ':$DATA' }
+
+dir /r
+```
+
+MFTExplorer で MFT ファイルを開くと、ADSの内容を表示できる場合がある。
+
+例えば、ADSに実行可能ファイルが隠されている場合、下記のように悪用される可能性がある。
+
+```sh
+cmd.exe /c wmic process call create "C:\foo\bar.pdf:avaris"
+```
+
 ## 削除されたファイルの回復
 
 ### Autopsy

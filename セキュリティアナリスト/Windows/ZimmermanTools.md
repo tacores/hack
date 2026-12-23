@@ -82,6 +82,10 @@ MFTECmd.exe -f ..\Evidence\$J -m ..\Evidence\$MFT --csv ..\Evidence --csvf USNJr
 MFTECmd.exe -f ..\Evidence\$I30 --csv ..\Evidence\ --csvf i30.csv
 ```
 
+### MFTExplorer
+
+MFTExplorer で $MFT を開くと、代替データストリームの内容を表示できる場合がある。
+
 ## 実行痕跡
 
 ### PECmd
