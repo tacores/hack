@@ -2,6 +2,8 @@
 
 https://tryhackme.com/room/velociraptorhp
 
+https://tryhackme.com/room/advancedvelociraptor
+
 https://docs.velociraptor.app/
 
 ユニークで高度なオープンソースのエンドポイント監視、デジタルフォレンジック、サイバー対応プラットフォーム。
@@ -88,3 +90,131 @@ https://docs.velociraptor.app/exchange/
 
 コミュニティによるアーティファクトを見ることができ、参考になる。  
 公式のレビューや承認は一切受けていないので、使用する場合は展開する前に内容を完全に理解することが必須。
+
+## 高度なVQL
+
+https://tryhackme.com/room/advancedvelociraptor?taskNo=4
+
+`hunt_id='H.DAH4REODRO2KI'` は、`Windows.KapeFiles.Targets` のハントIDとする。
+
+クライアントIDとホスト名
+
+```vql
+SELECT client_id, os_info.hostname
+FROM clients()
+LIMIT 20
+```
+
+### フリート全体にわたるRDPセッション
+
+```vql
+SELECT EventTime, SourceIP AS Source, Hostname AS Destination, UserName
+FROM foreach(
+  row={SELECT ClientId, FlowId FROM hunt_flows(hunt_id='H.DAH4REODRO2KI')},
+  query={
+    SELECT System.TimeCreated.SystemTime AS EventTime,
+           System.Computer AS Hostname,
+           UserData.EventXML.User AS UserName,
+           UserData.EventXML.Address AS SourceIP,
+           System.EventID.Value AS EventID
+    FROM parse_evtx(
+      filename='/clients/' + ClientId + '/collections/' + FlowId + '/uploads/auto/C:/Windows/System32/winevt/Logs/Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx',
+      accessor='fs'
+    )
+    WHERE EventID = 21 AND UserName =~ 'corpadmin'
+  }
+) ORDER BY EventTime
+```
+
+### フリート全体にわたる永続性
+
+```vql
+SELECT * FROM foreach(
+  row={SELECT ClientId, FlowId FROM hunt_flows(hunt_id='H.DAH4REODRO2KI')},
+  query={
+    SELECT * FROM foreach(
+      row={
+        SELECT OSPath FROM glob(
+          globs='/ControlSet001/Services/*',
+          accessor='raw_reg',
+          root=pathspec(
+            DelegateAccessor='fs',
+            DelegatePath='/clients/' + ClientId + '/collections/' + FlowId + '/uploads/auto/C:/Windows/System32/config/SYSTEM',
+            Path='/'
+          )
+        )
+        WHERE OSPath =~ 'AnyDesk|RustDesk|TeamViewer|ScreenConnect|ConnectWise|Atera|Splashtop|LogMeIn|Ammyy|RemoteUtilities|NetSupport|Kaseya|Syncro|ISLOnline'
+      },
+      query={
+        SELECT client_info(client_id=ClientId).os_info.hostname AS Hostname,
+               ImagePath,
+               DisplayName
+        FROM read_reg_key(
+          globs=OSPath.Path,
+          accessor='raw_reg',
+          root=pathspec(
+            DelegateAccessor='fs',
+            DelegatePath='/clients/' + ClientId + '/collections/' + FlowId + '/uploads/auto/C:/Windows/System32/config/SYSTEM',
+            Path='/'
+          )
+        )
+      }
+    )
+  }
+) ORDER BY Hostname
+```
+
+コマンドラインに /CurrentVersion/Run キーを持つコマンドを検索。
+
+```vql
+SELECT * FROM foreach(
+  row={SELECT ClientId, FlowId FROM hunt_flows(hunt_id='H.DAH4REODRO2KI')},
+  query={
+    SELECT client_info(client_id=ClientId).os_info.hostname AS Hostname,
+           timestamp(epoch=System.TimeCreated.SystemTime) AS EventTime,
+           EventData.CommandLine AS CommandLine
+    FROM parse_evtx(
+      filename='/clients/' + ClientId + '/collections/' + FlowId + '/uploads/auto/C:/Windows/System32/winevt/Logs/Security.evtx',
+      accessor='fs'
+    )
+    WHERE System.EventID.Value = 4688 AND CommandLine =~ 'CurrentVersion.{1,3}Run'
+  }
+) ORDER BY EventTime
+```
+
+### MFT
+
+```vql
+SELECT * FROM foreach(
+  row={
+    SELECT OSPath
+    FROM glob(
+      globs='/clients/<ClientId>/collections/<FlowId>/uploads/ntfs/*/$MFT',
+      accessor='fs'
+    )
+  },
+  query={
+    SELECT *
+    FROM parse_mft(filename=OSPath, accessor='fs')
+    WHERE FullPath =~ '(?i)service\\.conf' OR Name =~ '(?i)service\\.conf'
+  }
+)
+```
+
+### Prefetch
+
+```vql
+LET _ <= SELECT * FROM Artifact.Windows.KapeFiles.Remapping(
+  ClientId='<ClientId>',
+  FlowId='<FlowId>'
+)
+
+SELECT PrefetchFileName, Hash, RunCount, LastRunTimes, Binary
+FROM Artifact.Windows.Forensics.Prefetch(binaryRegex='(?i)svchost\\.exe')
+```
+
+## オフラインコレクター
+
+https://tryhackme.com/room/advancedvelociraptor?taskNo=5&sharerId=674ed42e2374d1bc93db444c
+
+exeをパラメータなしで実行することでビルド時に設定された方法で出力される。後でサーバー側に持っていきインポート。
