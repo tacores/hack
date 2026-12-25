@@ -11,6 +11,9 @@ Get-ChildItem "$env:USERPROFILE\Desktop\DFIR Tools\EZ Tools" -Recurse -Include R
 
 他のツールで出力した様々な CSV ファイルを時系列で表示する GUI ツール。
 
+- Ctrl + E で、選択した行を保持したままフィルターを解除できる。  
+- ヘッダーを上部にドロップしてグループ化できる。
+
 ### EvtxECmd
 
 Windows イベントログの解析
